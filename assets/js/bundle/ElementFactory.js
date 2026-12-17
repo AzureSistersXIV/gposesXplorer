@@ -3,6 +3,21 @@
  * used in the Gposes application, such as headers, navigation bars, subheaders, and repositories.
  */
 export class ElementFactory {
+  static resolveAssetUrl(host = "", path = "") {
+    if (!path) return "";
+    const normalized = path.replace(/^(\.{1,2}\/)+/, "").replace(/\/+/g, "/");
+    const encodedPath = normalized
+      .split("/")
+      .map((segment) => encodeURIComponent(segment))
+      .join("/");
+
+    try {
+      return new URL(encodedPath, host).href;
+    } catch {
+      return `${host}${encodedPath}`;
+    }
+  }
+
   /**
    * Creates the main header element for the application.
    * The header contains a navigation bar.
@@ -146,13 +161,13 @@ export class ElementFactory {
     // Image anchor container
     const container = document.createElement("a");
     container.classList = "img-div";
-    container.href = link.replace("../", host);
+    container.href = this.resolveAssetUrl(host, link);
     container.target = "_blank";
     folder.append(container);
 
     // Preview image
     const img = document.createElement("img");
-    img.src = preview.replace("../", host);
+    img.src = this.resolveAssetUrl(host, preview);
     img.loading = "lazy";
     img.alt = preview.split("/").pop();
     container.appendChild(img);
@@ -190,6 +205,26 @@ export class ElementFactory {
     const hr = document.createElement("hr");
     hr.classList = "separator";
     return hr;
+  }
+
+  static createSearchBar() {
+    const container = document.createElement("div");
+    container.className = "header-search";
+    container.hidden = true;
+
+    const input = document.createElement("input");
+    input.type = "search";
+    input.className = "folder-search";
+    input.placeholder = "Search folders and screenshots";
+    input.setAttribute("aria-label", "Search folders and screenshots");
+
+    const count = document.createElement("span");
+    count.className = "search-count";
+    count.setAttribute("aria-live", "polite");
+    count.textContent = "0 found";
+
+    container.append(input, count);
+    return container;
   }
 
   /**

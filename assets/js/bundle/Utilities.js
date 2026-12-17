@@ -33,6 +33,44 @@ export class Utilities {
     return document.title === this.WELCOME_TITLE;
   }
 
+  static joinFolderPath(base = "", child = "") {
+    return [base, child]
+      .filter((part) => typeof part === "string" && part.length > 0)
+      .map((part) => part.replace(/^\/+|\/+$/g, ""))
+      .filter((part) => part.length > 0)
+      .join("/");
+  }
+
+  static resolveAssetUrl(host = "", path = "") {
+    return ElementFactory.resolveAssetUrl(host, path);
+  }
+
+  static setHeaderSearch(visible) {
+    const searchBar = document.querySelector(".header-search");
+    if (!searchBar) return;
+
+    searchBar.hidden = !visible;
+    const bumper = document.querySelector(".bumper");
+    if (bumper) {
+      bumper.style.height = visible ? "6.2rem" : "4.2rem";
+    }
+
+    if (visible) {
+      const cards = Array.from(document.querySelectorAll(".repository .card"));
+      const searchCount = searchBar.querySelector(".search-count");
+      searchCount.textContent = `${cards.length} found`;
+    }
+  }
+
+  static resetHeaderSearch() {
+    const searchBar = document.querySelector(".header-search");
+    if (!searchBar) return;
+
+    const searchInput = searchBar.querySelector(".folder-search");
+    searchInput.value = "";
+    searchInput.dispatchEvent(new Event("input"));
+  }
+
   static setDocumentTitle(title = "") {
     document.title = title;
   }
@@ -68,6 +106,7 @@ export class Utilities {
     this.setIsNsfw();
     const content = this.getFolder();
     if (content[1] !== null) {
+      this.setHeaderSearch(true);
       document.querySelector("header ul:nth-child(3)").style.visibility =
         "hidden";
       document.querySelector("header ul:nth-child(2)").style.visibility =
@@ -87,6 +126,7 @@ export class Utilities {
       this.setDocumentTitle(`${content[0]} | Gposes Xplorer`);
       this.loadFolder(host, content[1]);
     } else {
+      this.setHeaderSearch(false);
       const searchParams = new URLSearchParams(window.location.search);
       document.querySelector(
         `header ul input[name='isNSFW'][value='${this.isNsfw}']`
@@ -170,6 +210,8 @@ export class Utilities {
   static async loadFolder(host = "", link = "") {
     const repository = document.querySelector(".repository");
     repository.innerHTML = "";
+    this.resetHeaderSearch();
+    this.setHeaderSearch(true);
 
     const spinner = ElementFactory.createSpinner();
     document.body.appendChild(spinner);
@@ -178,52 +220,70 @@ export class Utilities {
       numeric: true,
       sensitivity: "base",
     });
-    await FetchFactory.fetchFolders(host, link)
-      .then((folders) => {
-        const sortedFolders = folders.sort((a, b) =>
-          collator.compare(a[0], b[0])
-        );
-        sortedFolders.forEach((folder) => {
-          let preview = folder[1];
-          if (folder[1] !== "../assets/img/folder.png") {
-            preview = folder[1].replace("../", host);
-          }
+    const [folderResult, thumbnailResult] = await Promise.allSettled([
+      FetchFactory.fetchFolders(host, link),
+      FetchFactory.fetchThumbnails(host, link),
+    ]);
 
-          const folderContent = ElementFactory.createSourceFolder(
-            this.getLinkTitle(folder[0]),
-            link + "/" + folder[0],
-            preview
-          );
+    const folders =
+      folderResult.status === "fulfilled" ? folderResult.value : [];
+    const thumbnails =
+      thumbnailResult.status === "fulfilled" ? thumbnailResult.value : [];
 
-          folderContent.addEventListener("click", () => {
-            this.goToFolder(link + "/" + folder[0]);
-          });
+    if (folderResult.status === "rejected") {
+      console.error("Failed to fetch folders :", folderResult.reason.message);
+    }
+    if (thumbnailResult.status === "rejected") {
+      console.error(
+        "Failed to fetch thumbnails :",
+        thumbnailResult.reason.message
+      );
+    }
 
-          repository.appendChild(folderContent);
-        });
+    const sortedFolders = folders.sort((a, b) =>
+      collator.compare(a[0], b[0])
+    );
+    sortedFolders.forEach((folder) => {
+      const preview =
+        folder[1] === "../assets/img/folder.png"
+          ? "./assets/img/folder.png"
+          : this.resolveAssetUrl(host, folder[1]);
+      const folderLink = this.joinFolderPath(link, folder[0]);
 
-        if (folders.length > 0) {
-          repository.appendChild(ElementFactory.createSeparation());
-        }
-      })
-      .catch((err) => console.error("Failed to fetch folders :", err.message));
+      const folderContent = ElementFactory.createSourceFolder(
+        this.getLinkTitle(folder[0]),
+        folderLink,
+        preview
+      );
 
-    await FetchFactory.fetchThumbnails(host, link)
-      .then((thumbnails) => {
-        const sortedThumbnails = thumbnails.sort((a, b) =>
-          collator.compare(a[1][0], b[1][0])
-        );
-        sortedThumbnails.forEach((thumbnail) => {
-          repository.appendChild(
-            ElementFactory.createPicture(
-              host,
-              thumbnail[1][0].replace("../", host),
-              thumbnail[1][1].replace("../", host)
-            )
-          );
-        });
-      })
-      .catch((err) => console.error("Failed to fetch thumbnails :", err.message));
+      folderContent.addEventListener("click", () => {
+        this.goToFolder(folderLink);
+      });
+
+      repository.appendChild(folderContent);
+    });
+
+    if (folders.length > 0 && thumbnails.length > 0) {
+      repository.appendChild(ElementFactory.createSeparation());
+    }
+
+    const sortedThumbnails = thumbnails.sort((a, b) =>
+      collator.compare(a[1][0], b[1][0])
+    );
+    sortedThumbnails.forEach((thumbnail) => {
+      repository.appendChild(
+        ElementFactory.createPicture(host, thumbnail[1][0], thumbnail[1][1])
+      );
+    });
+
+    if (folders.length === 0 && thumbnails.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "empty-folder";
+      empty.textContent = "No subfolders or screenshots found.";
+      repository.appendChild(empty);
+    }
+    this.resetHeaderSearch();
+    this.setHeaderSearch(true);
     spinner.remove();
 
     const downloadButton = ElementFactory.createDownloadButton(host, link);
@@ -261,6 +321,24 @@ export class Utilities {
 
     const header = ElementFactory.createHeader();
     document.body.appendChild(header);
+    const searchBar = ElementFactory.createSearchBar();
+    header.appendChild(searchBar);
+    const searchInput = searchBar.querySelector(".folder-search");
+    const searchCount = searchBar.querySelector(".search-count");
+    searchInput.addEventListener("input", (event) => {
+      const query = event.currentTarget.value.trim().toLocaleLowerCase();
+      const cards = Array.from(
+        document.querySelectorAll(".repository .card")
+      );
+      let found = 0;
+      cards.forEach((card) => {
+        const title = (card.dataset.title || "").toLocaleLowerCase();
+        const matches = query.length === 0 || title.includes(query);
+        card.hidden = !matches;
+        if (matches) found++;
+      });
+      searchCount.textContent = `${found} found`;
+    });
     header.querySelector("ul:nth-child(2) li").addEventListener("click", () => {
       this.returnIndex();
     });

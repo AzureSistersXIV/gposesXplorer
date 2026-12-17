@@ -124,6 +124,36 @@ header {
   width: 100%;
   z-index: 2;
 }
+header .header-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(28rem, calc(100% - 2rem));
+  margin: 0.35rem auto 0;
+  padding: 0.25rem 0.45rem;
+  border-radius: 0 0 0.5rem 0.5rem;
+  background-color: var(--blue-dark);
+  box-shadow: 0.25rem 0.25rem 0.25rem var(--blue-light);
+}
+header .header-search[hidden] {
+  display: none;
+}
+header .folder-search {
+  min-width: 0;
+  flex: 1;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--blue-light);
+  border-radius: 0.35rem;
+  background-color: var(--black);
+  color: var(--lightblue-dark);
+}
+header .search-count {
+  flex: 0 0 auto;
+  min-width: 4.5rem;
+  text-align: right;
+  color: var(--lightblue-dark);
+  font-size: 0.8rem;
+}
 header nav {
   display: flex;
   flex-flow: row wrap;
@@ -196,6 +226,10 @@ div.repository {
   max-height: calc(100vh - 3.33rem);
   z-index: 1;
   position: relative;
+}
+div.repository .empty-folder {
+  width: 100%;
+  text-align: center;
 }
 div.repository h3 {
   width: 100%;
