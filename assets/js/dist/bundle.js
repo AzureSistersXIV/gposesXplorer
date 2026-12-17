@@ -21,7 +21,7 @@ class FetchFactory {
         if (Object.entries(sources).length > 0) {
           return Object.entries(sources);
         } else {
-          throw new Exception("No folder available !");
+          throw new Error("No folder available !");
         }
       })
       .catch((err) => console.error("Failed to fetch sources :", err.message));
@@ -36,7 +36,7 @@ class FetchFactory {
       } else if (contents.length > 0){
         return Array.from(contents);
       } else {
-        throw new Exception("No recent addition!");
+        throw new Error("No recent addition!");
       }
     });
   }
@@ -503,7 +503,6 @@ class Utilities {
 
         Array.from(carousel.querySelectorAll(".card")).forEach((card, idx) => {
           card.addEventListener("click", () => {
-            console.log(card.dataset);
             this.goToFolder(card.dataset.link);
           });
         });
