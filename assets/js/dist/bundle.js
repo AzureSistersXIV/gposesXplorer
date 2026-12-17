@@ -3,8 +3,16 @@
  * and updating the DOM with the fetched data.
  */
 class FetchFactory {
+  static async ensureSuccess(response) {
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} ${response.statusText}`);
+    }
+    return response;
+  }
+
   static async fetchNewSource(host) {
     return await fetch(`${host}api/new.php`)
+      .then((res) => this.ensureSuccess(res))
       .then((res) => res.json())
       .then((sources) => {
         return Object.entries(sources);
@@ -13,6 +21,7 @@ class FetchFactory {
 
   static async fetchSources(host, isNsfw) {
     return await fetch(`${host}api/sources.php?isNsfw=${isNsfw}`)
+      .then((res) => this.ensureSuccess(res))
       .then((res) => res.json())
       .then((sources) => {
         if (Object.entries(sources).length > 0) {
@@ -25,6 +34,7 @@ class FetchFactory {
 
   static async fetchLast(host, isNsfw = false, folder = false) {
     return await fetch(`${host}api/last.php?isNsfw=${isNsfw}&folder=${folder}`)
+    .then((res) => this.ensureSuccess(res))
     .then((res) => res.json())
     .then((contents) => {      
       if(contents.length > 24){
@@ -43,6 +53,7 @@ class FetchFactory {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ source: link }),
     })
+      .then((res) => this.ensureSuccess(res))
       .then((res) => res.json())
       .then((folders) => {
         if (Object.entries(folders).length > 0) {
@@ -59,6 +70,7 @@ class FetchFactory {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ source: link }),
     })
+      .then((res) => this.ensureSuccess(res))
       .then((res) => res.json())
       .then((thumbnails) => {
         if (Object.entries(thumbnails).length > 0) {
@@ -71,6 +83,7 @@ class FetchFactory {
 
   static async fetchZipStatus(host, link) {
     return await fetch(`${host}api/zip.php?folder=${link}`)
+    .then((res) => this.ensureSuccess(res))
     .then((res) => res.json())
     .then((contents) => {      
       return contents.success;
