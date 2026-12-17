@@ -884,7 +884,7 @@ class Utilities {
   }
 }
 
-const host = "http://localhost:8000/gposesXplorerAPI/";
+const host = "http://localhost:8000/";
 
 // Main entry point: runs when DOM is fully loaded
 document.addEventListener("DOMContentLoaded", () => {
