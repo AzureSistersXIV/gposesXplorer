@@ -503,6 +503,7 @@ class Utilities {
 
         Array.from(carousel.querySelectorAll(".card")).forEach((card, idx) => {
           card.addEventListener("click", () => {
+            console.log(card.dataset);
             this.goToFolder(card.dataset.link);
           });
         });
