@@ -8,10 +8,7 @@ export class FetchFactory {
       .then((res) => res.json())
       .then((sources) => {
         return Object.entries(sources);
-      })
-      .catch((err) =>
-        console.error("Failed to fetch new sources :", err.message)
-      );
+      });
   }
 
   static async fetchSources(host, isNsfw) {
@@ -23,8 +20,7 @@ export class FetchFactory {
         } else {
           throw new Error("No folder available !");
         }
-      })
-      .catch((err) => console.error("Failed to fetch sources :", err.message));
+      });
   }
 
   static async fetchLast(host, isNsfw = false, folder = false) {
@@ -54,8 +50,7 @@ export class FetchFactory {
         } else {
           return [];
         }
-      })
-      .catch((err) => console.error("Failed to fetch folders :", err.message));
+      });
   }
 
   static async fetchThumbnails(host, link) {
@@ -71,8 +66,7 @@ export class FetchFactory {
         } else {
           return [];
         }
-      })
-      .catch((err) => console.error("Failed to fetch thumbnails :", err.message));
+      });
   }
 
   static async fetchZipStatus(host, link) {

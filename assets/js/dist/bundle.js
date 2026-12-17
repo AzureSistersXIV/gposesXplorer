@@ -8,10 +8,7 @@ class FetchFactory {
       .then((res) => res.json())
       .then((sources) => {
         return Object.entries(sources);
-      })
-      .catch((err) =>
-        console.error("Failed to fetch new sources :", err.message)
-      );
+      });
   }
 
   static async fetchSources(host, isNsfw) {
@@ -23,8 +20,7 @@ class FetchFactory {
         } else {
           throw new Error("No folder available !");
         }
-      })
-      .catch((err) => console.error("Failed to fetch sources :", err.message));
+      });
   }
 
   static async fetchLast(host, isNsfw = false, folder = false) {
@@ -54,8 +50,7 @@ class FetchFactory {
         } else {
           return [];
         }
-      })
-      .catch((err) => console.error("Failed to fetch folders :", err.message));
+      });
   }
 
   static async fetchThumbnails(host, link) {
@@ -71,8 +66,7 @@ class FetchFactory {
         } else {
           return [];
         }
-      })
-      .catch((err) => console.error("Failed to fetch thumbnails :", err.message));
+      });
   }
 
   static async fetchZipStatus(host, link) {
@@ -519,36 +513,38 @@ class Utilities {
       numeric: true,
       sensitivity: "base",
     });
-    await FetchFactory.fetchSources(host, this.isNsfw).then((sources) => {
-      sources.sort((a, b) =>
-        collator.compare(a[0], b[0])
-      );
-      sources.forEach((source) => {
-        let preview = source[1];
-        if (source[1] !== "../assets/img/folder.png") {
-          preview = source[1].replace("../", host);
-        }
-
-        const sourceFolder = ElementFactory.createSourceFolder(
-          this.getLinkTitle(source[0]),
-          source[0],
-          preview
+    await FetchFactory.fetchSources(host, this.isNsfw)
+      .then((sources) => {
+        sources.sort((a, b) =>
+          collator.compare(a[0], b[0])
         );
-        sourceFolder.addEventListener("click", () => {
-          this.goToFolder(source[0]);
+        sources.forEach((source) => {
+          let preview = source[1];
+          if (source[1] !== "../assets/img/folder.png") {
+            preview = source[1].replace("../", host);
+          }
+
+          const sourceFolder = ElementFactory.createSourceFolder(
+            this.getLinkTitle(source[0]),
+            source[0],
+            preview
+          );
+          sourceFolder.addEventListener("click", () => {
+            this.goToFolder(source[0]);
+          });
+
+          repository.appendChild(sourceFolder);
         });
 
-        repository.appendChild(sourceFolder);
-      });
-
-      const maxItems = Math.max(...this.itemsPerFlexRow(repository));
-      Array.from(document.querySelectorAll(".carousel .card")).forEach(
-        (card) => {
-          card.style = `--max-items: ${maxItems}`;
-        }
-      );
-      ElementFactory.updateCarouselButton();
-    });
+        const maxItems = Math.max(...this.itemsPerFlexRow(repository));
+        Array.from(document.querySelectorAll(".carousel .card")).forEach(
+          (card) => {
+            card.style = `--max-items: ${maxItems}`;
+          }
+        );
+        ElementFactory.updateCarouselButton();
+      })
+      .catch((err) => console.error("Failed to fetch sources :", err.message));
 
     spinner.remove();
   }
@@ -564,51 +560,58 @@ class Utilities {
       numeric: true,
       sensitivity: "base",
     });
-    await FetchFactory.fetchFolders(host, link).then((folders) => {
-      const sortedFolders = folders.sort((a, b) =>
-        collator.compare(a[0], b[0])
-      );
-      sortedFolders.forEach((folder) => {
-        let preview = folder[1];
-        if (folder[1] !== "../assets/img/folder.png") {
-          preview = folder[1].replace("../", host);
-        }
-
-        const folderContent = ElementFactory.createSourceFolder(
-          this.getLinkTitle(folder[0]),
-          link + "/" + folder[0],
-          preview
+    await FetchFactory.fetchFolders(host, link)
+      .then((folders) => {
+        const sortedFolders = folders.sort((a, b) =>
+          collator.compare(a[0], b[0])
         );
+        sortedFolders.forEach((folder) => {
+          let preview = folder[1];
+          if (folder[1] !== "../assets/img/folder.png") {
+            preview = folder[1].replace("../", host);
+          }
 
-        folderContent.addEventListener("click", () => {
-          this.goToFolder(link + "/" + folder[0]);
+          const folderContent = ElementFactory.createSourceFolder(
+            this.getLinkTitle(folder[0]),
+            link + "/" + folder[0],
+            preview
+          );
+
+          folderContent.addEventListener("click", () => {
+            this.goToFolder(link + "/" + folder[0]);
+          });
+
+          repository.appendChild(folderContent);
         });
 
-        repository.appendChild(folderContent);
-      });
+        if (folders.length > 0) {
+          repository.appendChild(ElementFactory.createSeparation());
+        }
+      })
+      .catch((err) => console.error("Failed to fetch folders :", err.message));
 
-      if (folders.length > 0) {
-        repository.appendChild(ElementFactory.createSeparation());
-      }
-    });
-
-    await FetchFactory.fetchThumbnails(host, link).then((thumbnails) => {
-      const sortedThumbnails = thumbnails.sort((a, b) =>
-        collator.compare(a[1][0], b[1][0])
-      );
-      sortedThumbnails.forEach((thumbnail) => {
-        repository.appendChild(
-          ElementFactory.createPicture(
-            host,
-            thumbnail[1][0].replace("../", host),
-            thumbnail[1][1].replace("../", host)
-          )
+    await FetchFactory.fetchThumbnails(host, link)
+      .then((thumbnails) => {
+        const sortedThumbnails = thumbnails.sort((a, b) =>
+          collator.compare(a[1][0], b[1][0])
         );
-      });
-      if (thumbnails.length === 0) {
-        repository.querySelector(".separator").remove();
-      }
-    });
+        sortedThumbnails.forEach((thumbnail) => {
+          repository.appendChild(
+            ElementFactory.createPicture(
+              host,
+              thumbnail[1][0].replace("../", host),
+              thumbnail[1][1].replace("../", host)
+            )
+          );
+        });
+        if (thumbnails.length === 0) {
+          const separator = repository.querySelector(".separator");
+          if (separator) {
+            separator.remove();
+          }
+        }
+      })
+      .catch((err) => console.error("Failed to fetch thumbnails :", err.message));
     spinner.remove();
 
     const downloadButton = ElementFactory.createDownloadButton(host, link);
@@ -636,11 +639,13 @@ class Utilities {
   }
 
   static initMainParts(host = "") {
-    FetchFactory.fetchNewSource(host).then((news) => {
-      if (news.length > 0) {
-        console.warn("New sources added: ", news.concat(", "));
-      }
-    });
+    FetchFactory.fetchNewSource(host)
+      .then((news) => {
+        if (news.length > 0) {
+          console.warn("New sources added: ", news.concat(", "));
+        }
+      })
+      .catch((err) => console.error("Failed to fetch new sources :", err.message));
 
     const header = ElementFactory.createHeader();
     document.body.appendChild(header);
