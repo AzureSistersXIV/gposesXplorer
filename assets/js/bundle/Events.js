@@ -26,33 +26,38 @@ function addNavigateSuccess(f) {
       Object.defineProperty(window, "_navigationFallback", {
         value: {
           handlers: new Set(),
+          setupComplete: false,
           setup() {
             // Avoid double-patching
-            if (history.pushState._isMonkeyPatched) return;
+            if (this.setupComplete) return;
+            this.setupComplete = true;
 
             // Patch pushState/replaceState
             const originalPushState = history.pushState;
+            const originalReplaceState = history.replaceState;
             history.pushState = function (...args) {
               originalPushState.apply(this, args);
-              window.document.title = args[1];
+              if (typeof args[1] === "string") {
+                window.document.title = args[1];
+              }
               window.dispatchEvent(
                 new CustomEvent("fallbacknavigate", {
                   detail: { url: window.location.href, state: args[0] },
                 })
               );
             };
-            history.pushState._isMonkeyPatched = true;
 
             history.replaceState = function (...args) {
-              originalPushState.apply(this, args);
-              window.document.title = args[1];
+              originalReplaceState.apply(this, args);
+              if (typeof args[1] === "string") {
+                window.document.title = args[1];
+              }
               window.dispatchEvent(
                 new CustomEvent("fallbacknavigate", {
                   detail: { url: window.location.href, state: args[0] },
                 })
               );
             };
-            history.replaceState._isMonkeyPatched = true;
 
             // Unified event handler
             const handler = () => {

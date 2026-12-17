@@ -222,12 +222,6 @@ export class Utilities {
             )
           );
         });
-        if (thumbnails.length === 0) {
-          const separator = repository.querySelector(".separator");
-          if (separator) {
-            separator.remove();
-          }
-        }
       })
       .catch((err) => console.error("Failed to fetch thumbnails :", err.message));
     spinner.remove();
@@ -301,22 +295,37 @@ export class Utilities {
       `${document.location.pathname}` +
       (searchParams.toString() === "" ? "" : "?") +
       `${searchParams.toString()}`;
-    history.pushState(state, title, newUrl);
-    this.setDocumentTitle(title);
+    const documentTitle = title
+      ? `${title} | Gposes Xplorer`
+      : this.WELCOME_TITLE;
+    history.pushState(state, documentTitle, newUrl);
+    this.setDocumentTitle(documentTitle);
   }
 
   static goBack() {
     const searchParams = new URLSearchParams(window.location.search);
     const folder = searchParams.get("folder");
-    this.goToFolder(folder.split("/").slice(0, -1).join("/"));
+    if (!folder) {
+      this.returnIndex();
+      return;
+    }
+
+    const parentFolder = folder.split("/").slice(0, -1).join("/");
+    if (parentFolder) {
+      this.goToFolder(parentFolder);
+    } else {
+      this.returnIndex();
+    }
+
     try {
       setTimeout(() => {
-        document
-          .querySelector(`[data-link="${folder}"]`)
-          .scrollIntoView({ behavior: "smooth", block: "nearest" });
+        const folderCard = document.querySelector(
+          `[data-link="${CSS.escape(folder)}"]`
+        );
+        folderCard?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         document
           .querySelector(".bumper")
-          .scrollIntoView({ behaviour: "instant", block: "start" });
+          ?.scrollIntoView({ behavior: "instant", block: "start" });
       }, 500);
     } catch (error) {
       console.error("Scroll unavailable!");
