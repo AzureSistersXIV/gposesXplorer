@@ -1,7 +1,5 @@
 import { Utilities } from "./Utilities";
-
-// Host URL for API requests
-const host = "https://naslku.synology.me/gposesXplorerAPI/";
+import { host } from "../config.js";
 
 // Main entry point: runs when DOM is fully loaded
 document.addEventListener("DOMContentLoaded", () => {

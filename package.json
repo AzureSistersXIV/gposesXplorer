@@ -9,7 +9,11 @@
   },
   "scripts": {
     "css": "npx lessc assets/css/less/app.less assets/css/app.css && npx lessc --clean-css assets/css/app.css assets/css/app.min.css",
-    "build": "rollup -c && terser assets/js/dist/bundle.js --compress --mangle --output assets/js/bundle.min.js",
+    "config:dev": "node scripts/use-config.js .env.development",
+    "config:prod": "node scripts/use-config.js .env.production",
+    "dev": "npm run config:dev",
+    "build": "npm run config:prod && rollup -c && terser assets/js/dist/bundle.js --compress --mangle --output assets/js/bundle.min.js",
+    "build:dev": "npm run config:dev && rollup -c && terser assets/js/dist/bundle.js --compress --mangle --output assets/js/bundle.min.js",
     "build-all": "npm run css && npm run build"
   }
 }

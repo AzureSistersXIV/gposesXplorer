@@ -884,8 +884,7 @@ class Utilities {
   }
 }
 
-// Host URL for API requests
-const host = "https://naslku.synology.me/gposesXplorerAPI/";
+const host = "http://localhost:8000/gposesXplorerAPI/";
 
 // Main entry point: runs when DOM is fully loaded
 document.addEventListener("DOMContentLoaded", () => {
